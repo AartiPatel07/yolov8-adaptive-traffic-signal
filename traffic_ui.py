@@ -1,4 +1,3 @@
-
 import cv2
 import time
 import streamlit as st
@@ -23,7 +22,7 @@ directions = {
 }
 
 # Signal timing logic
-def calculate_signal_time(vehicle_count, min_time=5, max_time=50):
+def calculate_signal_time(vehicle_count, min_time=10, max_time=60):
     return min(max(min_time, vehicle_count * 2), max_time)
 
 # UI placeholders
