@@ -1,73 +1,51 @@
-import cv2
 import time
+
+import cv2
 import streamlit as st
 from ultralytics import YOLO
-from PIL import Image
 
-# Load YOLOv8 model
-model = YOLO("yolov8n.pt")
-vehicle_classes = ['car', 'bus', 'truck', 'motorbike']
+from signal_logic import count_vehicles, green_time
 
-# Streamlit config
-st.set_page_config(page_title="Smart Traffic Signal", layout="wide")
-st.title(" Smart Traffic Signal Controller with YOLOv8")
-st.markdown("---")
+DIRECTIONS = ["North", "East", "South", "West"]
 
-# Directions with camera index (change to same if you have only one camera)
-directions = {
-    "North": 0,
-    "East": 0,
-    "South": 0,
-    "West": 0
-}
+st.set_page_config(page_title="Adaptive Traffic Signal", layout="wide")
+st.title("Adaptive Traffic Signal with YOLOv8")
 
-# Signal timing logic
-def calculate_signal_time(vehicle_count, min_time=10, max_time=60):
-    return min(max(min_time, vehicle_count * 2), max_time)
 
-# UI placeholders
-placeholders = {}
-for direction in directions:
-    with st.container():
-        st.subheader(f"Direction: {direction}")
-        placeholders[direction] = {
-            "image": st.empty(),
-            "count": st.empty(),
-            "timer": st.empty()
-        }
+@st.cache_resource
+def load_model():
+    return YOLO("yolov8n.pt")
 
-# Function to process a direction
-def process_direction(direction, cam_source):
-    cap = cv2.VideoCapture(cam_source)
-    time.sleep(1)  # allow camera to warm up
-    ret, frame = cap.read()
-    cap.release()
 
-    if not ret:
-        placeholders[direction]["count"].error(" Camera read error.")
-        return
+def read_frame(source):
+    cap = cv2.VideoCapture(int(source) if source.isdigit() else source)
+    try:
+        ok, frame = cap.read()
+        return frame if ok else None
+    finally:
+        cap.release()
 
-    results = model(frame)[0]
-    vehicle_count = sum(1 for cls in results.boxes.cls if model.names[int(cls)] in vehicle_classes)
-    green_time = calculate_signal_time(vehicle_count)
 
-    annotated_frame = results.plot()
-    annotated_pil = Image.fromarray(annotated_frame)
+st.sidebar.header("Video sources")
+st.sidebar.caption("Camera index, video file path or RTSP URL for each direction.")
+sources = {d: st.sidebar.text_input(d, value="0") for d in DIRECTIONS}
 
-    # Update UI
-    placeholders[direction]["image"].image(annotated_pil, caption=f"{direction} Camera View")
-    placeholders[direction]["count"].success(f"Vehicles Detected: {vehicle_count}")
-    
-    # Green signal timer countdown
-    for i in range(green_time, 0, -1):
-        placeholders[direction]["timer"].info(f" Green Signal for {i} seconds")
-        time.sleep(1)
+if st.sidebar.button("Run one signal cycle"):
+    model = load_model()
+    for direction in DIRECTIONS:
+        st.subheader(direction)
+        frame = read_frame(sources[direction])
+        if frame is None:
+            st.error("Could not read from this source.")
+            continue
 
-    placeholders[direction]["timer"].info(" Red Signal")
+        result = model(frame, verbose=False)[0]
+        count = count_vehicles(result.names[int(c)] for c in result.boxes.cls)
+        seconds = green_time(count)
 
-#  Main Loop (Auto Refresh via Streamlit)
-while True:
-    for direction, cam_source in directions.items():
-        process_direction(direction, cam_source)
-    st.rerun()  # Streamlit auto-refresh to repeat cycle
-
+        st.image(result.plot(), channels="BGR", caption=f"Vehicles detected: {count}")
+        timer = st.empty()
+        for remaining in range(seconds, 0, -1):
+            timer.info(f"Green: {remaining}s")
+            time.sleep(1)
+        timer.warning("Red")

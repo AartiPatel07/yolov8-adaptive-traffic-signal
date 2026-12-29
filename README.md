@@ -2,7 +2,7 @@
 Smart traffic controller using YOLOv8 and Streamlit
 
 
-This project is a real-time AI-based traffic management system. It uses the **YOLOv8 object detection model** to count vehicles from a webcam feed and dynamically adjust the traffic light timer. Built using Python and Streamlit by a 3rd year BTech AIML student.
+This project is a real-time AI-based traffic management system. It uses the **YOLOv8 object detection model** to count vehicles from a webcam feed and dynamically adjust the traffic light timer. Built using Python and Streamlit.
 
 ---
 
@@ -17,7 +17,8 @@ This project is a real-time AI-based traffic management system. It uses the **YO
 - Detects vehicles (car, bus, truck, bike)
 - Counts vehicles in each direction
 - Dynamically calculates green signal timing
-- Shows live camera feed, vehicle count, and signal timer using a Streamlit dashboard
+- Shows the annotated frame, vehicle count, and signal timer using a Streamlit dashboard
+- Accepts a camera index, video file or RTSP URL for each direction
 
 ---
 
@@ -37,7 +38,7 @@ yolov8_env\Scripts\activate  // for windows
 source yolov8_env/bin/activate //for Mac/Linux
 
 ### Step 3: Install Required Python Libraries
-pip install streamlit opencv-python-headless ultralytics pillow
+pip install -r requirements.txt
 
 ### Step 4: Run the Streamlit App
 Use this command to run 
@@ -47,8 +48,8 @@ streamlit run traffic_ui.py
 Your default browser will open and show the app at:
 http://localhost:8501
 
+Set a source for each direction in the sidebar, then select **Run one signal cycle**.
+
 Developed By
 Aarti Patel
-3rd Year BTech Student
 Artificial Intelligence & Machine Learning (AIML)
-Smart Traffic Management 3rd Year Project
